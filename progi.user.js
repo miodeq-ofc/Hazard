@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Progi zwalniające – warstwa WME
 // @namespace    https://github.com/miodeq-ofc/Hazard
-// @version      2.3.2
+// @version      2.4.0
 // @description  Kropki progów zwalniających z OSM na mapie WME + wspólna baza JSON na GitHubie, zsynchronizowana ze stroną (index.html). Alt+klik = „dodane”, Alt+Shift+klik = „błędne”. Menu w Layers.
 // @author       miodeq
 // @match        *://*.waze.com/*editor*
@@ -19,7 +19,7 @@
 // @supportURL   https://github.com/miodeq-ofc/Hazard
 // ==/UserScript==
 
-/*  Progi zwalniające – warstwa WME (2.3.2)
+/*  Progi zwalniające – warstwa WME (2.4.0)
 
     JAK RYSUJE:
     - kropki to NAKŁADKA DOM (div z kropkami) przyklejona do viewportu mapy,
@@ -36,6 +36,7 @@
     - zmiany zbierają się w tle i wysyłają SAME do GitHuba raz na 5 minut
       (albo od razu przyciskiem „Wyślij”); po błędzie sieci próbuje w kolejnym cyklu
     - menu jest w Layers („Progi by Miodeq”): filtry, licznik, Ustawienia bazy
+    - filtry warstw i widoczność kropek są zapamiętywane w tej przeglądarce (GM/localStorage)
 
     AKTUALIZACJE: Tampermonkey sam sprawdza @updateURL; po zmianie pliku podbij @version.
 */
@@ -43,7 +44,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '2.3.2';
+  const VERSION = '2.4.0';
   const DEFAULTS = {
     owner: 'miodeq-ofc',
     repo: 'Hazard',
@@ -53,7 +54,8 @@
     dash: '',
     interval: 20,
     visible: true,
-    collapsed: false
+    collapsed: false,
+    filters: { todo: true, new: true, done: true, bad: true, gone: false }
   };
 
   const GROUP_ID = 'pz-group';
@@ -664,7 +666,7 @@
     };
 
     root.querySelectorAll('[data-f]').forEach(cb => {
-      cb.onchange = () => { filters[cb.dataset.f] = cb.checked; rebuildVisible(); positionDots(); };
+      cb.onchange = () => { filters[cb.dataset.f] = cb.checked; cfg.filters = { ...filters }; setCfg(); rebuildVisible(); positionDots(); };
     });
 
     const vis = root.querySelector('[data-vis]');
@@ -779,6 +781,7 @@
   async function boot() {
     const saved = getCfg();
     if (saved) cfg = { ...DEFAULTS, ...saved };
+    Object.assign(filters, DEFAULTS.filters, (saved && saved.filters) || {});
     loadOsmCache();
     buildStyles();
 
