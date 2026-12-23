@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Progi zwalniające – warstwa WME
 // @namespace    https://github.com/miodeq-ofc/Hazard
-// @version      2.4.0
+// @version      2.4.1
 // @description  Kropki progów zwalniających z OSM na mapie WME + wspólna baza JSON na GitHubie, zsynchronizowana ze stroną (index.html). Alt+klik = „dodane”, Alt+Shift+klik = „błędne”. Menu w Layers.
 // @author       miodeq
 // @match        *://*.waze.com/*editor*
@@ -19,7 +19,7 @@
 // @supportURL   https://github.com/miodeq-ofc/Hazard
 // ==/UserScript==
 
-/*  Progi zwalniające – warstwa WME (2.4.0)
+/*  Progi zwalniające – warstwa WME (2.4.1)
 
     JAK RYSUJE:
     - kropki to NAKŁADKA DOM (div z kropkami) przyklejona do viewportu mapy,
@@ -36,7 +36,8 @@
     - zmiany zbierają się w tle i wysyłają SAME do GitHuba raz na 5 minut
       (albo od razu przyciskiem „Wyślij”); po błędzie sieci próbuje w kolejnym cyklu
     - menu jest w Layers („Progi by Miodeq”): filtry, licznik, Ustawienia bazy
-    - filtry warstw i widoczność kropek są zapamiętywane w tej przeglądarce (GM/localStorage)
+    - filtry warstw i widoczność kropek są zapamiętywane w tej przeglądarce
+      (zwykłe localStorage + kopia w GM, więc przetrwają odświeżenie i restart przeglądarki)
 
     AKTUALIZACJE: Tampermonkey sam sprawdza @updateURL; po zmianie pliku podbij @version.
 */
@@ -44,7 +45,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '2.4.0';
+  const VERSION = '2.4.1';
   const DEFAULTS = {
     owner: 'miodeq-ofc',
     repo: 'Hazard',
@@ -82,36 +83,45 @@
   const osmCache = {};
   let osmSaveTimer = null;
 
-  /* ---------- ustawienia ---------- */
+  /* ---------- ustawienia (localStorage + kopia w GM) ---------- */
+  function readStore(key) {
+    try {
+      const ls = localStorage.getItem(key);
+      if (ls) return ls;
+    } catch (e) { /* ignore */ }
+    try {
+      if (typeof GM_getValue === 'function') {
+        const v = GM_getValue(key, null);
+        if (v != null) return typeof v === 'string' ? v : JSON.stringify(v);
+      }
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+  function writeStore(key, str) {
+    try { localStorage.setItem(key, str); } catch (e) { /* ignore */ }
+    try { if (typeof GM_setValue === 'function') GM_setValue(key, str); } catch (e) { /* ignore */ }
+  }
   function getCfg() {
     try {
-      const v = typeof GM_getValue === 'function' ? GM_getValue('progi.cfg', null) : localStorage.getItem('progi.cfg');
-      if (v) return typeof v === 'string' ? JSON.parse(v) : v;
+      const v = readStore('progi.cfg');
+      if (v) return JSON.parse(v);
     } catch (e) { /* ignore */ }
     return null;
   }
   function setCfg() {
-    try {
-      const s = JSON.stringify(cfg);
-      if (typeof GM_setValue === 'function') GM_setValue('progi.cfg', s);
-      else localStorage.setItem('progi.cfg', s);
-    } catch (e) { /* ignore */ }
+    try { writeStore('progi.cfg', JSON.stringify(cfg)); } catch (e) { /* ignore */ }
   }
   function loadOsmCache() {
     try {
-      const v = typeof GM_getValue === 'function' ? GM_getValue('progi.osm', null) : localStorage.getItem('progi.osm');
-      if (v) Object.assign(osmCache, typeof v === 'string' ? JSON.parse(v) : v);
+      const v = readStore('progi.osm');
+      if (v) Object.assign(osmCache, JSON.parse(v));
     } catch (e) { /* ignore */ }
   }
   function saveOsmCache() {
     if (osmSaveTimer) return;
     osmSaveTimer = setTimeout(() => {
       osmSaveTimer = null;
-      try {
-        const s = JSON.stringify(osmCache);
-        if (typeof GM_setValue === 'function') GM_setValue('progi.osm', s);
-        else localStorage.setItem('progi.osm', s);
-      } catch (e) { /* ignore */ }
+      try { writeStore('progi.osm', JSON.stringify(osmCache)); } catch (e) { /* ignore */ }
     }, 4000);
   }
 
