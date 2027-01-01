@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Przejścia na drogach wielopasmowych → WME</title>
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="przejscia/style.css">
+</head>
+<body>
+<header>
+  <h1>Przejścia na drogach wielopasmowych w Polsce → WME</h1>
+  <a href="index.html" style="font-size:13px">← Progi zwalniające</a>
+  <span class="badge" id="cloudBadge">baza lokalna</span>
+  <span class="badge" id="ver" title="wersja pliku – po wgraniu nowej powinna się zmienić">v01.01.2027a</span>
+  <span id="status">Ładowanie…</span>
+</header>
+<main>
+  <div class="card stats" id="stats"></div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <b>Województwa do pobrania</b>
+      <span class="row">
+        <button id="rAll">wszystkie</button><button id="rNone">żadne</button>
+        <button class="pri busy" id="btnRefresh">Aktualizuj zaznaczone</button>
+      </span>
+    </div>
+    <div id="regions" class="regs"></div>
+    <div class="row" style="margin-top:10px">
+      <b>Albo jedno miasto/gmina:</b>
+      <input type="text" id="cityName" placeholder="np. Gliwice" size="16">
+      <select id="cityReg"></select>
+      <button class="busy" id="btnCity">Pobierz miasto</button>
+    </div>
+    <p class="small" style="margin:6px 0 0">Przy każdym województwie: liczba przejść · data ostatniej aktualizacji. Pobierane są tylko zaznaczone, więc dane innych województw nie są ruszane. Pobranie województwa dociąga też granice gmin — dlatego filtr „Miasto/gmina” działa również dla danych pobranych hurtem (przy starszych danych wystarczy raz powtórzyć „Aktualizuj zaznaczone”).</p>
+    <p class="small" style="margin:6px 0 0"><b>Zasady (Waze: „przejście na drodze wielopasmowej”):</b> droga ma co najmniej 2 pasy w jednym kierunku (liczone z OSM), przejście nie ma sygnalizacji trójkolorowej (światła ostrzegawcze mogą być), a skrzyżowanie w promieniu 100 m nie ma 4 przejść dookoła (typowego „+” z zebrami na każdym wlocie). Brak danych o pasach = przejście pominięte.</p>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <label>Status
+        <select id="fStatus">
+          <option value="todo">Do dodania w Waze</option>
+          <option value="new">Nowe (od pierwszej synchronizacji)</option>
+          <option value="done">Już dodane</option>
+          <option value="bad">Błędne (nie ma w OSM)</option>
+          <option value="all">Wszystkie</option>
+          <option value="gone">Zniknęły z OSM</option>
+        </select>
+      </label>
+      <label><input type="checkbox" class="fType" value="crossing" checked> przejście (droga wielopasmowa)</label>
+      <label>Szukaj <input type="text" id="fSearch" placeholder="ID, droga lub notatka" size="14"></label>
+      <label>Województwo <select id="fWoj"></select></label>
+      <label>Miasto/gmina <input type="text" id="fCity" list="cityList" placeholder="np. Gliwice" size="14"></label>
+      <datalist id="cityList"></datalist>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label>Okolica: lat <input type="number" step="any" id="fLat" style="width:110px"></label>
+      <label>lon <input type="number" step="any" id="fLon" style="width:110px"></label>
+      <label>promień km <input type="number" id="fRad" value="10" style="width:70px"></label>
+      <button id="btnGeo">Moja lokalizacja</button>
+      <button id="btnClearGeo">Wyczyść</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <b>Mapa bazy</b>
+      <span class="row">
+        <input type="text" id="mapQ" placeholder="np. Katowice" size="16">
+        <button id="btnMapGo">Szukaj na mapie</button>
+        <span class="small" id="mapFind"></span>
+      </span>
+    </div>
+    <p class="small" style="margin:0 0 8px">Klik w kropkę → podgląd i przełączenie „dodane”. <b>Ctrl+Shift + przeciągnięcie</b> zaznacza prostokąt z kilkoma przejściami i pozwala oznaczyć je hurtem. W popupie możesz też oznaczyć przejście jako <b>błędne</b> (jest w terenie, ale nie ma go w OSM) — takie przejścia są fioletowe. Warstwy włączasz w prawym górnym rogu mapy. Wyszukiwarka tylko przenosi widok — niczego nie zaznacza.</p>
+    <div class="legend">
+      <span><i style="background:#f59e0b"></i>do dodania</span>
+      <span><i style="background:#16a34a"></i>dodane</span>
+      <span><i style="background:#7c3aed"></i>błędne (brak w OSM)</span>
+      <span><i style="background:#2563eb"></i>nowe (od 1. synchronizacji)</span>
+      <span><i style="background:#dc2626"></i>zniknęły z OSM</span>
+      <span id="mapInfo" class="small"></span>
+    </div>
+    <div id="map" class="placeholder"><span class="small">Mapa wczyta się razem z danymi.</span></div>
+    <div id="selBar" class="selbar" hidden>
+      <span id="selInfo" class="small grow"></span>
+      <button class="pri" id="selDone">Oznacz jako dodane</button>
+      <button id="selClear">Wyczyść zaznaczenie</button>
+      <button id="selUndo" hidden>Cofnij</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <b>Nowe przejścia – ostatnie 14 dni</b>
+      <span class="small" id="perDaySum"></span>
+    </div>
+    <div id="perDay" class="days"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <span id="count"></span>
+      <span class="row">
+        <button id="prev">←</button><span id="pageInfo"></span><button id="next">→</button>
+        <button id="btnCsv">Eksport CSV (Excel)</button>
+      </span>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Dodany</th><th>Przejście</th><th>Współrzędne</th><th>Wykryty</th><th>Linki</th><th>Notatka</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Masowe oznaczanie: wklej współrzędne przejść, które już masz w Waze</summary>
+      <p class="small">Jedna para na linię (lat, lon). Wszystkie przejścia z bazy w podanym promieniu zostaną oznaczone jako dodane.</p>
+      <textarea id="bulk" placeholder="50.2945, 18.6714&#10;50.3001, 18.6802"></textarea>
+      <div class="row" style="margin-top:6px">
+        <label>promień m <input type="number" id="bulkRad" value="20" style="width:70px"></label>
+        <button id="btnBulk">Oznacz jako dodane</button>
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <details open>
+      <summary>Zapisywanie bazy na serwerze (GitHub)</summary>
+      <p class="small" style="margin:8px 0">Baza jest trzymana w pliku <code id="pathPreview">data/przejscia.json</code> w Twoim repozytorium — te same dane masz na każdym komputerze i po wyczyszczeniu przeglądarki. Repozytorium jest prywatne, więc odczyt i zapis wymagają tokenu GitHub z prawem „Contents: read and write”. Token zostaje tylko w tej przeglądarce.</p>
+      <div class="row">
+        <label>repozytorium <input type="text" id="ghRepo" placeholder="użytkownik/repo" size="26"></label>
+        <label>gałąź <input type="text" id="ghBranch" size="8"></label>
+        <label>plik <input type="text" id="ghPath" size="20"></label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label>token <input type="password" id="ghToken" placeholder="github_pat_…" size="28" autocomplete="off"></label>
+        <button class="pri" id="btnGhSave">Zapisz i połącz</button>
+        <button class="busy" id="btnGhPull">Pobierz z GitHuba</button>
+        <button class="busy" id="btnGhPush">Wyślij lokalne dane do GitHuba</button>
+      </div>
+      <p class="small" id="ghInfo">—</p>
+    </details>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Kopia zapasowa i ustawienia</summary>
+      <div class="row" style="margin-top:8px">
+        <button id="btnBackup">Zapisz kopię (JSON)</button>
+        <button id="btnRestore">Wczytaj kopię</button>
+        <input type="file" id="fileRestore" accept=".json" hidden>
+        <label><input type="checkbox" id="autoUpd"> Aktualizuj automatycznie przy otwarciu (raz na 24 h)</label>
+      </div>
+      <p class="small">Dane i Twoje zaznaczenia są zapisane w przeglądarce (IndexedDB) i — jeśli ustawisz repo powyżej — w pliku JSON na GitHubie. Kopia JSON jest przydatna przed czyszczeniem danych przeglądarki.</p>
+    </details>
+  </div>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="przejscia/app01.js"></script>
+<script src="przejscia/app02.js"></script>
+<script src="przejscia/app03.js"></script>
+<script src="przejscia/app04.js"></script>
+<script src="przejscia/app05.js"></script>
+<script src="przejscia/app06.js"></script>
+<script src="przejscia/app07.js"></script>
+</body>
+</html>
