@@ -408,19 +408,35 @@ window.__pxQ=__px[0];window.__pxQA=__px[1];window.__pxId=__px[2];
 </script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
+window.__APP=window.__APP||{};
+function __loadFail(f){var a=document.querySelector('#sec-progi #status'),b=document.querySelector('#sec-przejscia #status'),m='Nie wczytano '+f+' — skopiuj cały folder (index.html + folder app) albo otwórz stronę z GitHuba.';if(a)a.textContent=m;if(b)b.textContent=m;}
+</script>
+<script src="app/p1.js" onerror="__loadFail('app/p1.js')"></script>
+<script src="app/p2.js" onerror="__loadFail('app/p2.js')"></script>
+<script src="app/p3.js" onerror="__loadFail('app/p3.js')"></script>
+<script src="app/p4.js" onerror="__loadFail('app/p4.js')"></script>
+<script src="app/x1.js" onerror="__loadFail('app/x1.js')"></script>
+<script src="app/x2.js" onerror="__loadFail('app/x2.js')"></script>
+<script src="app/x3.js" onerror="__loadFail('app/x3.js')"></script>
+<script src="app/x4.js" onerror="__loadFail('app/x4.js')"></script>
+<script src="app/x5.js" onerror="__loadFail('app/x5.js')"></script>
+<script src="app/x6.js" onerror="__loadFail('app/x6.js')"></script>
+<script>
 (function(){
-  function loadApp(files,cb){
-    var parts=[],i=0;
-    (function next(){
-      if(i>=files.length){cb(parts.join(String.fromCharCode(10)));return;}
-      fetch('app/'+files[i++]+'.js',{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){parts.push(t);next();}).catch(function(e){console.error('app load',e);});
-    })();
+  var A=window.__APP||{};
+  function b64u(s){var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;}
+  function run(name,cb){
+    var parts=A[name];
+    if(!parts||!parts.length){return;}
+    if(typeof DecompressionStream==='undefined'||typeof Response==='undefined'||typeof ReadableStream==='undefined'){__loadFail('app/'+name+'.js');return;}
+    try{
+      var u=b64u(parts.join('').replace(/\s+/g,''));
+      var rs=new ReadableStream({start:function(c){c.enqueue(u);c.close();}});
+      new Response(rs.pipeThrough(new DecompressionStream('gzip'))).text().then(function(code){(new Function(code))();cb&&cb();}).catch(function(e){console.error('app run',name,e);__loadFail('app/'+name+'.js');});
+    }catch(e){console.error('app run',name,e);__loadFail('app/'+name+'.js');}
   }
-  var P=["p01.js","p02.js","p03.js","p04.js","p05.js"],X=["x01.js","x02.js","x03.js","x04.js","x05.js","x06.js","x07.js"];
-  loadApp(P,function(code){
-    (new Function(code))();
-    loadApp(X,function(code2){ (new Function(code2))(); });
-  });
+  var go=function(){run('p',function(){run('x');});};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
 })();
 </script>
 </body>
