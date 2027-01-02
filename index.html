@@ -252,7 +252,7 @@
 <section id="sec-przejscia" hidden><header>
   <h1>Przejścia na drogach wielopasmowych w Polsce → WME</h1>
   <span class="badge" id="cloudBadge">baza lokalna</span>
-  <span class="badge" id="ver" title="wersja pliku – po wgraniu nowej powinna się zmienić">v01.01.2027c</span>
+  <span class="badge" id="ver" title="wersja pliku – po wgraniu nowej powinna się zmienić">v02.01.2027a</span>
   <span id="status">Ładowanie…</span>
 </header>
 <main>
@@ -274,7 +274,7 @@
       <button class="busy" id="btnCity">Pobierz miasto</button>
     </div>
     <p class="small" style="margin:6px 0 0">Przy każdym województwie: liczba przejść · data ostatniej aktualizacji. Pobierane są tylko zaznaczone, więc dane innych województw nie są ruszane. Pobranie województwa dociąga też granice gmin — dlatego filtr „Miasto/gmina” działa również dla danych pobranych hurtem (przy starszych danych wystarczy raz powtórzyć „Aktualizuj zaznaczone”).</p>
-    <p class="small" style="margin:6px 0 0"><b>Zasady (Waze: „przejście na drodze wielopasmowej”):</b> droga ma co najmniej 2 pasy w jednym kierunku (liczone z OSM; na drogach jednokierunkowych klasy residential, living_street i unclassified sam tag lanes=2 nie wystarcza — potrzebne są lanes:forward/backward albo turn:lanes), przejście nie ma sygnalizacji trójkolorowej (światła ostrzegawcze mogą być), a skrzyżowanie w promieniu 100 m nie ma 4 przejść dookoła (typowego „+” z zebrami na każdym wlocie). Skrzyżowanie liczę jako całość: węzły połączone krótkimi odcinkami (do 30 m) to jedno skrzyżowanie, więc 4 przejścia na kilku węzłach też są wykluczane. Gdy skrzyżowanie ma tylko 1–3 przejścia, przejście zostaje. Brak danych o pasach = przejście pominięte.</p>
+    <p class="small" style="margin:6px 0 0"><b>Zasady (Waze: „przejście na drodze wielopasmowej”):</b> droga ma co najmniej 2 pasy w jednym kierunku (liczone z OSM; na drogach jednokierunkowych klasy residential, living_street i unclassified sam tag lanes=2 nie wystarcza — potrzebne są lanes:forward/backward albo turn:lanes), przejście nie ma sygnalizacji trójkolorowej (światła ostrzegawcze mogą być), nie leży przy zwykłym skrzyżowaniu (do 50 m od węzła skrzyżowania na tej drodze) ani przy rondzie (do 60 m od jezdni ronda) — niezależnie od liczby pasów. Skrzyżowania wielowęzłowe (węzły połączone odcinkami do 30 m) liczę jako całość. Brak danych o pasach = przejście pominięte.</p>
   </div>
 
   <div class="card">
