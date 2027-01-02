@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Progi i przejścia wielopasmowe – warstwa WME
 // @namespace    https://github.com/miodeq-ofc/Hazard
-// @version      3.0.0
+// @version      3.2.0
 // @description  Dwie warstwy na mapie WME: progi zwalniające (data/progi.json) i przejścia dla pieszych na drogach wielopasmowych (data/przejscia.json) z OSM, zsynchronizowane ze stroną index.html. Alt+klik = „dodane”, Alt+Shift+klik = „błędne”. Menu w Layers.
 // @author       miodeq
 // @match        *://*.waze.com/*editor*
@@ -326,17 +326,20 @@ e.appendChild(g), w = new Map, et = 0, g;
 }
 function Q() {
 const t = K();
-return t ? t <= 15 ? 23 : t >= 17 ? 17 : Math.round(20) : 17;
+return t ? t <= 15 ? 24 : t >= 17 ? 20 : 22 : 20;
 }
 function Y(t) {
 return t >= 28 ? 4 : t >= 20 ? 3 : 2;
+}
+function iconSvg() {
+return "przejscia" === t.store ? '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:66%;height:66%;display:block;pointer-events:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.35))"><g fill="#fff"><circle cx="12" cy="3.7" r="2.2"/><path d="M10.5 6.6 7 9.6l1.2 1.6 2.4-2 .9 2.8-2.3 3-2.4 3 1.6 1.2 2.3-2.8 2-2.3 2 4.7 1.8-.7-2.3-6 1.3-2.4 1.9 2.2 1.6-1.1-2.4-2.9-1.9-1.3z"/><rect x="3" y="19.2" width="4" height="2.3" rx=".6"/><rect x="10" y="19.2" width="4" height="2.3" rx=".6"/><rect x="17" y="19.2" width="4" height="2.3" rx=".6"/></g></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:68%;height:68%;display:block;pointer-events:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.35))"><g fill="#fff"><rect x="2" y="18.2" width="20" height="2.4" rx="1.2"/><path d="M4.6 18.2c.8-6.1 3.2-10.4 7.4-10.4s6.6 4.3 7.4 10.4z"/></g></svg>';
 }
 function $(e) {
 const n = document.createElement("div");
 return n.className = "pz-dot", n.dataset.id = e, n.style.cssText = function() {
 const e = Q();
-return "position:absolute;width:" + e + "px;height:" + e + "px;border-radius:" + t.radius + ";box-sizing:border-box;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;border:" + Y(e) + "px solid #ffffff;box-shadow:0 0 0 2px rgba(0,0,0,.65), 0 3px 8px rgba(0,0,0,.45)";
-}(), n.addEventListener("mousedown", t => {
+return "position:absolute;width:" + e + "px;height:" + e + "px;border-radius:" + t.radius + ";box-sizing:border-box;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;border:" + Y(e) + "px solid #ffffff;box-shadow:0 0 0 2px rgba(0,0,0,.65), 0 3px 8px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;overflow:hidden";
+}(), n.innerHTML = iconSvg(), n.addEventListener("mousedown", t => {
 t.stopPropagation();
 }, !0), n.addEventListener("click", t => {
 t.preventDefault(), t.stopPropagation();
@@ -731,7 +734,7 @@ pre: "pz",
 store: "progi",
 path: "data/progi.json",
 title: "Progi by Miodeq",
-version: "3.0.0",
+version: "3.2.0",
 gen: "progów",
 menu: "Progi",
 win: "progi-wme",
@@ -749,7 +752,7 @@ pre: "prz",
 store: "przejscia",
 path: "data/przejscia.json",
 title: "Przejścia by Miodeq",
-version: "1.0.0",
+version: "1.2.0",
 gen: "przejść",
 menu: "Przejścia",
 win: "przejscia-wme",
